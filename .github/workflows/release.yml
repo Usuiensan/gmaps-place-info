@@ -1,0 +1,62 @@
+# main への push のたびに新版を出す（taxi-joke-meter と同じ方式）。
+# バージョンは 0.1.<run_number> で、タグ・リリース名・manifest の
+# version がすべてこれに一致する。
+#
+# 注意:
+# - このファイルの作り直し・リネームは厳禁。run_number が 1 から
+#   振り直され、バージョンが逆行して既存タグと衝突する。
+# - 失敗したらダミーコミットではなく Actions の Re-run で復旧する
+#   （run_number が変わらないので同番号のまま出る）。ただし後続の
+#   リリースが出た後の Re-run は Latest が古い版に戻るので避ける。
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test
+        run: node --test test/core.test.js
+
+      - name: Build zip
+        env:
+          VERSION: 0.1.${{ github.run_number }}
+        run: |
+          python3 scripts/make-icons.py
+          python3 - <<'PY'
+          import json, os
+          path = "extension/manifest.json"
+          manifest = json.load(open(path))
+          manifest["version"] = os.environ["VERSION"]
+          json.dump(manifest, open(path, "w"), ensure_ascii=False, indent=2)
+          print("manifest version:", manifest["version"])
+          PY
+          zip -r "gmaps-place-info-v${VERSION}.zip" extension README.md
+          unzip -l "gmaps-place-info-v${VERSION}.zip"
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: v0.1.${{ github.run_number }}
+          files: gmaps-place-info-v0.1.${{ github.run_number }}.zip
+          generate_release_notes: true
