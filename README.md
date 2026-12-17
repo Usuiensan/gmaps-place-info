@@ -26,7 +26,7 @@ Googleマップの左側パネル領域にパネルを出し、**今クリック
 
 更新は、新しいzipを同じフォルダに上書き展開して、`chrome://extensions` の再読み込みボタンを押すだけです（Chromeの仕様上、Webストア外の拡張機能は自動更新できません）。
 
-パネルは左側パネルの先頭に差し込まれます（左パネルが無い画面では左上に浮動表示）。「－」・拡張機能アイコン・`Alt+Shift+G` で開閉でき、開閉状態は保存されます。
+パネルは左側パネルの住所行のすぐ上に差し込まれます（左パネルが無い画面では左上に浮動表示）。「－」・拡張機能アイコン・`Alt+Shift+G` で開閉でき、開閉状態は保存されます。
 
 対応ドメインは `www.google.com/maps`、`maps.google.com`、`www.google.co.jp/maps`、`maps.google.co.jp` です。他の国別ドメインで使う場合は `manifest.json` の `content_scripts.matches` に追加してください。
 

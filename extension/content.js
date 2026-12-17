@@ -27,6 +27,7 @@
   var state = {
     collapsed: false,
     docked: false, // inside the left panel's scroll area
+    dark: false, // sampled from the Maps panel background
     info: null,
     identity: null,
     goName: "",
@@ -42,54 +43,71 @@
   var style = document.createElement("style");
   style.textContent = [
     ":host { all: initial; }",
-    "* { box-sizing: border-box; font-family: system-ui, 'Segoe UI', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif; }",
-    ".panel { background: #fff; color: #1f1f1f; font-size: 13px;",
-    "  border-bottom: 1px solid rgba(128,128,128,.35); }",
+    "* { box-sizing: border-box;",
+    "  font-family: Roboto, Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif; }",
+    ".panel { --fg: #1f1f1f; --sub: #5f6368; --accent: #006a6d;",
+    "  --accent-bg: #d7f0f2; --border: #e8eaed; --chip: #dadce0;",
+    "  --hover: rgba(0,106,109,.08); --warn-bg: #fef7e0; --warn-fg: #7a5c00;",
+    "  --none: #80868b; --input-border: #c4c7c5;",
+    "  background: transparent; color: var(--fg); font-size: 14px;",
+    "  border-bottom: 1px solid var(--border); }",
+    ".panel.dark { --fg: #e8eaed; --sub: #9aa0a6; --accent: #7fd1d6;",
+    "  --accent-bg: #0d3b3e; --border: #3c4043; --chip: #5f6368;",
+    "  --hover: rgba(127,209,214,.12); --warn-bg: #4d3f10; --warn-fg: #fdd663;",
+    "  --input-border: #5f6368; }",
     ".panel.floating { position: fixed; top: 76px; left: 16px; width: 392px;",
     "  max-width: calc(100vw - 24px); max-height: calc(100vh - 96px); overflow-y: auto;",
-    "  z-index: 2147483646; border-radius: 12px; border-bottom: 0;",
+    "  z-index: 2147483646; border-radius: 12px; border-bottom: 0; background: #fff;",
     "  box-shadow: 0 4px 24px rgba(0,0,0,.28), 0 1px 4px rgba(0,0,0,.2); }",
-    ".pill { display: block; margin: 10px 12px; border: 0; cursor: pointer;",
-    "  background: #e8f0fe; color: #174ea6; border-radius: 999px; padding: 8px 14px;",
-    "  font-size: 13px; font-weight: 600; }",
-    ".pill.floating { position: fixed; top: 76px; left: 16px; z-index: 2147483646; margin: 0;",
-    "  background: #fff; color: #1f1f1f; box-shadow: 0 2px 12px rgba(0,0,0,.28); }",
-    ".head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; user-select: none; }",
-    ".head .title { font-weight: 700; font-size: 14px; }",
-    ".badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #e8f0fe; color: #174ea6; }",
-    ".badge.warn { background: #fef7e0; color: #7a5c00; }",
+    ".panel.floating.dark { background: #202124; }",
+    ".pill { --accent: #006a6d; --accent-bg: #d7f0f2;",
+    "  display: block; margin: 12px 24px; border: 0; cursor: pointer;",
+    "  background: var(--accent-bg); color: var(--accent); border-radius: 999px;",
+    "  padding: 8px 16px; font-size: 13px; font-weight: 500; }",
+    ".pill.dark { --accent: #7fd1d6; --accent-bg: #0d3b3e; }",
+    ".pill.floating { position: fixed; top: 76px; left: 16px; z-index: 2147483646;",
+    "  margin: 0; background: #fff; color: #1f1f1f;",
+    "  box-shadow: 0 2px 12px rgba(0,0,0,.28); }",
+    ".pill.floating.dark { background: #202124; color: #e8eaed; }",
+    ".head { display: flex; align-items: center; gap: 10px;",
+    "  padding: 16px 24px 2px; user-select: none; }",
+    ".head .title { font-weight: 500; font-size: 16px; letter-spacing: .1px; }",
+    ".badge { font-size: 12px; font-weight: 500; padding: 3px 10px;",
+    "  border-radius: 999px; background: var(--accent-bg); color: var(--accent); }",
+    ".badge.warn { background: var(--warn-bg); color: var(--warn-fg); }",
     ".head .spacer { flex: 1; }",
-    ".iconbtn { border: 0; background: transparent; cursor: pointer; font-size: 15px; line-height: 1;",
-    "  padding: 4px 6px; border-radius: 6px; color: inherit; }",
-    ".iconbtn:hover { background: rgba(128,128,128,.18); }",
-    ".rows { padding: 0 12px 6px; }",
-    ".row { display: grid; grid-template-columns: 104px 1fr auto; gap: 8px; align-items: start;",
-    "  padding: 6px 0; border-top: 1px solid rgba(128,128,128,.22); }",
-    ".row .label { color: #5f6368; font-size: 12px; padding-top: 2px; }",
+    ".iconbtn { border: 0; background: transparent; cursor: pointer; font-size: 15px;",
+    "  line-height: 1; width: 32px; height: 32px; border-radius: 999px;",
+    "  color: var(--sub); }",
+    ".iconbtn:hover { background: var(--hover); }",
+    ".rows { padding: 4px 24px 6px; }",
+    ".row { display: grid; grid-template-columns: 1fr auto; gap: 12px;",
+    "  align-items: center; padding: 7px 0; }",
+    ".row .label { color: var(--sub); font-size: 12px; margin-bottom: 1px; }",
     ".row .value { word-break: break-all; line-height: 1.45; }",
-    ".row .value.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }",
-    ".row .value a { color: #0b57d0; text-decoration: none; }",
+    ".row .value.mono { font-family: 'Roboto Mono', ui-monospace, Consolas, monospace;",
+    "  font-size: 13px; }",
+    ".row .value a { color: var(--accent); text-decoration: none; }",
     ".row .value a:hover { text-decoration: underline; }",
-    ".row .none { color: #9aa0a6; }",
-    ".copy { border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit;",
-    "  border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }",
-    ".copy:hover { background: rgba(128,128,128,.14); }",
-    ".copy.done { border-color: #188038; color: #188038; }",
-    "input.name { width: 100%; font-size: 13px; padding: 5px 8px; border-radius: 6px;",
-    "  border: 1px solid rgba(128,128,128,.55); background: transparent; color: inherit; }",
-    ".note { padding: 4px 12px 8px; color: #7a5c00; font-size: 12px; line-height: 1.5; }",
-    ".foot { padding: 8px 12px 12px; }",
-    ".copyall { width: 100%; border: 0; border-radius: 8px; padding: 9px; cursor: pointer;",
-    "  background: #0b57d0; color: #fff; font-size: 13px; font-weight: 600; }",
-    ".copyall.done { background: #188038; }",
-    "@media (prefers-color-scheme: dark) {",
-    "  .panel, .pill { background: #2b2b2b; color: #e8eaed; }",
-    "  .row .label { color: #9aa0a6; }",
-    "  .badge { background: #303a4d; color: #a8c7fa; }",
-    "  .badge.warn { background: #4d3f10; color: #fdd663; }",
-    "  .note { color: #fdd663; }",
-    "  .row .value a { color: #a8c7fa; }",
-    "}",
+    ".row .none { color: var(--none); }",
+    ".copy { border: 1px solid var(--chip); background: transparent;",
+    "  color: var(--accent); border-radius: 999px; padding: 5px 14px;",
+    "  font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }",
+    ".copy:hover { background: var(--hover); }",
+    ".copy.done { border-color: var(--accent); background: var(--accent-bg); }",
+    "input.name { width: 100%; font-size: 14px; padding: 8px 12px; border-radius: 8px;",
+    "  border: 1px solid var(--input-border); background: transparent; color: var(--fg); }",
+    "input.name:focus { outline: none; border-color: var(--accent);",
+    "  box-shadow: 0 0 0 1px var(--accent); }",
+    ".note { padding: 4px 24px 8px; color: var(--warn-fg); font-size: 12.5px;",
+    "  line-height: 1.5; }",
+    ".foot { padding: 8px 24px 16px; }",
+    ".copyall { width: 100%; border: 0; border-radius: 999px; padding: 10px;",
+    "  cursor: pointer; background: var(--accent); color: #fff;",
+    "  font-size: 14px; font-weight: 500; }",
+    ".panel.dark .copyall { color: #00363a; }",
+    ".copyall:hover { filter: brightness(1.08); }",
+    ".copyall.done { background: #188038; color: #fff; }",
   ].join("\n");
   shadow.appendChild(style);
   var root = document.createElement("div");
@@ -164,7 +182,7 @@
     if (!info || info.lat === null) {
       var pill0 = el(
         "button",
-        "pill" + (state.docked ? "" : " floating"),
+        "pill" + (state.docked ? "" : " floating") + (state.dark ? " dark" : ""),
         "地点情報"
       );
       pill0.title = "場所をクリックすると情報が表示されます";
@@ -174,7 +192,7 @@
     if (state.collapsed) {
       var pill = el(
         "button",
-        "pill" + (state.docked ? "" : " floating"),
+        "pill" + (state.docked ? "" : " floating") + (state.dark ? " dark" : ""),
         "地点情報"
       );
       pill.title = "地点情報パネルを開く";
@@ -187,7 +205,10 @@
       return;
     }
 
-    var panel = el("div", "panel" + (state.docked ? "" : " floating"));
+    var panel = el(
+      "div",
+      "panel" + (state.docked ? "" : " floating") + (state.dark ? " dark" : "")
+    );
 
     var head = el("div", "head");
     head.appendChild(el("span", "title", "地点情報"));
@@ -208,7 +229,8 @@
 
     // Editable name used for the go.usuiensan.dev link.
     var nameRow = el("div", "row");
-    nameRow.appendChild(el("div", "label", "名称"));
+    var nameMain = el("div");
+    nameMain.appendChild(el("div", "label", "名称"));
     var nameInput = el("input", "name");
     nameInput.value = state.goName;
     nameInput.placeholder = "goリンクに使う名称";
@@ -217,7 +239,8 @@
       state.goNameEditedFor = state.identity;
       updateGoRow();
     });
-    nameRow.appendChild(nameInput);
+    nameMain.appendChild(nameInput);
+    nameRow.appendChild(nameMain);
     nameRow.appendChild(el("span"));
     rows.appendChild(nameRow);
 
@@ -243,32 +266,29 @@
     function addRow(label, value, opts) {
       opts = opts || {};
       var row = el("div", "row");
-      row.appendChild(el("div", "label", label));
+      var main = el("div");
+      main.appendChild(el("div", "label", label));
       var cell = el("div", "value" + (opts.mono ? " mono" : ""));
+      main.appendChild(cell);
+      row.appendChild(main);
       if (value === null || value === undefined || value === "") {
         cell.appendChild(el("span", "none", opts.noneText || "なし"));
-        row.appendChild(cell);
         row.appendChild(el("span"));
-      } else if (opts.href) {
-        var a = el("a", null, value);
-        a.href = opts.href;
-        a.target = "_blank";
-        a.rel = "noopener";
-        cell.appendChild(a);
-        row.appendChild(cell);
+      } else {
+        if (opts.href) {
+          var a = el("a", null, value);
+          a.href = opts.href;
+          a.target = "_blank";
+          a.rel = "noopener";
+          cell.appendChild(a);
+        } else {
+          cell.textContent = value;
+        }
         var btn = el("button", "copy", "コピー");
         btn.addEventListener("click", function () {
           copyText(value, btn);
         });
         row.appendChild(btn);
-      } else {
-        cell.textContent = value;
-        row.appendChild(cell);
-        var btn2 = el("button", "copy", "コピー");
-        btn2.addEventListener("click", function () {
-          copyText(value, btn2);
-        });
-        row.appendChild(btn2);
       }
       rows.appendChild(row);
       return cell;
@@ -295,9 +315,11 @@
 
     // go.usuiensan.dev row (value updates as the name is edited).
     var goRow = el("div", "row");
-    goRow.appendChild(el("div", "label", "go.usuiensan.dev"));
+    var goMain = el("div");
+    goMain.appendChild(el("div", "label", "go.usuiensan.dev"));
     goValueCell = el("div", "value mono");
-    goRow.appendChild(goValueCell);
+    goMain.appendChild(goValueCell);
+    goRow.appendChild(goMain);
     goCopyBtn = el("button", "copy", "コピー");
     goRow.appendChild(goCopyBtn);
     rows.appendChild(goRow);
@@ -494,14 +516,72 @@
     return null;
   }
 
+  function prefersDark() {
+    return !!(
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+    );
+  }
+
+  function panelIsDark(container) {
+    var node = container;
+    while (node) {
+      var bg = window.getComputedStyle(node).backgroundColor || "";
+      var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      if (m && (m[4] === undefined || Number(m[4]) > 0)) {
+        var luminance =
+          (0.299 * Number(m[1]) + 0.587 * Number(m[2]) + 0.114 * Number(m[3])) /
+          255;
+        return luminance < 0.4;
+      }
+      node = node.parentElement;
+    }
+    return prefersDark();
+  }
+
   function placeHost() {
     var container = findPanelContainer();
     if (container) {
-      if (host.parentElement !== container) {
+      state.dark = panelIsDark(container);
+      // Sit immediately above the address row (the info section),
+      // below the title and action buttons, like a native section.
+      var anchor =
+        document.querySelector('[data-item-id="address"]') ||
+        document.querySelector('[data-item-id="oloc"]');
+      var target = null;
+      if (anchor && container.contains(anchor)) {
+        target = anchor;
+        while (target.parentElement && target.parentElement !== container) {
+          target = target.parentElement;
+        }
+        // If that section also holds the title, descend toward the
+        // address row until the title is no longer inside.
+        while (
+          target.querySelector &&
+          target.querySelector("h1") &&
+          target.childElementCount > 1
+        ) {
+          var next = null;
+          for (var i = 0; i < target.children.length; i++) {
+            if (target.children[i].contains(anchor)) {
+              next = target.children[i];
+              break;
+            }
+          }
+          if (!next || next === target) break;
+          target = next;
+        }
+      }
+      if (target && target !== host) {
+        if (host.nextElementSibling !== target) {
+          target.parentElement.insertBefore(host, target);
+        }
+      } else if (host.parentElement !== container) {
         container.insertBefore(host, container.firstElementChild);
       }
       state.docked = true;
     } else {
+      state.dark = prefersDark();
       if (host.parentElement !== document.documentElement) {
         document.documentElement.appendChild(host);
       }
@@ -556,6 +636,7 @@
         : null,
       state.collapsed,
       state.docked,
+      state.dark,
     ]);
     if (signature === state.signature && identity === state.identity) return;
     // Do not clobber the name input while the user is typing in it for
