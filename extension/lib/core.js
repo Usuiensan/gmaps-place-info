@@ -1,7 +1,7 @@
-// Pure parsing / formatting logic for the Google Maps place-info panel.
+// Pure parsing / formatting logic for the Google Maps place-info popup.
 //
 // Everything here is derived from the Maps URL (plus a few strings the
-// content script reads from the DOM: the panel heading, the plus-code row
+// popup reads from the DOM on click: the panel heading, the plus-code row
 // and the address row). No network access, no API key.
 //
 // Identifier relations (observed, stable for years, not documented by
@@ -378,7 +378,7 @@
     );
   }
 
-  // Combine URL parse + DOM strings into everything the panel shows.
+  // Combine URL parse + DOM strings into everything the popup shows.
   // dom: { name, plusCodeText, address, pinCoords } (all optional).
   // pinCoords {lat, lon, name} comes from the card Google shows when an
   // empty point is clicked (the URL does not change then; verified live

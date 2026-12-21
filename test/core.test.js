@@ -236,3 +236,51 @@ test("local code is never presented without its locality", () => {
   assert.doesNotMatch(core.buildCopyAll(info), /ローカルコード/);
   assert.match(core.buildCopyAll(info), /Plus Code: 8Q7XPPH6\+R9/);
 });
+
+// The popup-only design is a hard requirement: the extension must never
+// inject anything into the Google Maps page (the old in-page panel broke
+// the search-results layout). Guard the manifest against regressions.
+import { readFileSync, existsSync } from "node:fs";
+
+test("manifest: popup only, no content script, no background, no host access", () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8")
+  );
+  assert.equal(manifest.action.default_popup, "popup.html");
+  assert.equal(manifest.content_scripts, undefined);
+  assert.equal(manifest.background, undefined);
+  assert.equal(manifest.host_permissions, undefined);
+  assert.deepEqual([...manifest.permissions].sort(), ["activeTab", "scripting"]);
+  for (const f of ["popup.html", "popup.css", "popup.js"]) {
+    assert.ok(existsSync(new URL(`../extension/${f}`, import.meta.url)), f);
+  }
+  for (const f of ["content.js", "background.js"]) {
+    assert.ok(!existsSync(new URL(`../extension/${f}`, import.meta.url)), f);
+  }
+});
+
+test("popup page-read function is read-only (no DOM mutation calls)", () => {
+  const src = readFileSync(
+    new URL("../extension/popup.js", import.meta.url),
+    "utf8"
+  );
+  const start = src.indexOf("function readPageDom()");
+  const end = src.indexOf("function el(", start);
+  assert.ok(start !== -1 && end > start);
+  const injected = src.slice(start, end);
+  for (const mutator of [
+    "appendChild",
+    "insertBefore",
+    "removeChild",
+    ".remove(",
+    "innerHTML",
+    "outerHTML",
+    "setAttribute",
+    "classList",
+    "document.createElement",
+    "MutationObserver",
+    "setInterval",
+  ]) {
+    assert.ok(!injected.includes(mutator), `readPageDom must not use ${mutator}`);
+  }
+});

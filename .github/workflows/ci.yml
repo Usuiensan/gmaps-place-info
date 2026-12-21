@@ -19,7 +19,7 @@ jobs:
 
       - name: Syntax check
         run: |
-          for f in extension/content.js extension/background.js \
+          for f in extension/popup.js \
                    extension/lib/core.js extension/lib/olc.js \
                    extension/lib/mapcode.js; do
             node --check "$f"

@@ -1,0 +1,192 @@
+* {
+  box-sizing: border-box;
+  font-family: Roboto, Arial, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+}
+
+body {
+  --fg: #1f1f1f;
+  --sub: #5f6368;
+  --accent: #006a6d;
+  --accent-bg: #d7f0f2;
+  --border: #e8eaed;
+  --chip: #dadce0;
+  --hover: rgba(0, 106, 109, 0.08);
+  --warn-bg: #fef7e0;
+  --warn-fg: #7a5c00;
+  --none: #80868b;
+  --input-border: #c4c7c5;
+  --bg: #ffffff;
+  width: 400px;
+  max-height: 600px;
+  overflow-y: auto;
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    --fg: #e8eaed;
+    --sub: #9aa0a6;
+    --accent: #7fd1d6;
+    --accent-bg: #0d3b3e;
+    --border: #3c4043;
+    --chip: #5f6368;
+    --hover: rgba(127, 209, 214, 0.12);
+    --warn-bg: #4d3f10;
+    --warn-fg: #fdd663;
+    --none: #9aa0a6;
+    --input-border: #5f6368;
+    --bg: #202124;
+  }
+}
+
+.loading,
+.message {
+  padding: 16px 20px;
+  line-height: 1.6;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px 2px;
+}
+
+.head .title {
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.badge.warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.rows {
+  padding: 4px 20px 6px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0;
+}
+
+.row .label {
+  color: var(--sub);
+  font-size: 12px;
+  margin-bottom: 1px;
+}
+
+.row .value {
+  word-break: break-all;
+  line-height: 1.45;
+}
+
+.row .value.mono {
+  font-family: "Roboto Mono", ui-monospace, Consolas, monospace;
+  font-size: 13px;
+}
+
+.row .value a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.row .value a:hover {
+  text-decoration: underline;
+}
+
+.row .none {
+  color: var(--none);
+}
+
+.copy {
+  border: 1px solid var(--chip);
+  background: transparent;
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.copy:hover {
+  background: var(--hover);
+}
+
+.copy.done {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+input.name {
+  width: 100%;
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--input-border);
+  background: transparent;
+  color: var(--fg);
+}
+
+input.name:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.note {
+  padding: 4px 20px 8px;
+  color: var(--warn-fg);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.foot {
+  padding: 8px 20px 16px;
+}
+
+.copyall {
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px;
+  cursor: pointer;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (prefers-color-scheme: dark) {
+  .copyall {
+    color: #00363a;
+  }
+}
+
+.copyall:hover {
+  filter: brightness(1.08);
+}
+
+.copyall.done {
+  background: #188038;
+  color: #ffffff;
+}
