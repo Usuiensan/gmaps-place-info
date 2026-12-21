@@ -7,6 +7,10 @@
 // page. That function only reads text (heading, address row, plus-code
 // row, and the empty-point click card's coordinates) and never modifies
 // the page. All computation happens here in the popup (lib/core.js).
+// The one network call: when the page offers no locality name for the
+// compound Plus Code (search-results list / map centre), the popup
+// reverse-geocodes the coordinates via OpenStreetMap Nominatim so the
+// local code can be shown with its locality. Nothing else is sent.
 (function () {
   "use strict";
 
@@ -172,7 +176,8 @@
     return ["地図中心（場所未選択）", true];
   }
 
-  function render(info, domReadFailed) {
+  function render(info, opts) {
+    opts = opts || {};
     app.textContent = "";
 
     var head = el("div", "head");
@@ -292,9 +297,14 @@
           : "場所が選択されていないため、地図中心の値です。場所やピンをクリックしてから開き直すと、その地点の値になります。"
       );
     }
-    if (domReadFailed) {
+    if (opts.domReadFailed) {
       notes.push(
         "ページ表示（住所・プラスコード行）は読み取れなかったため、URLからの値だけです。"
+      );
+    }
+    if (opts.localityLookupFailed) {
+      notes.push(
+        "地名を逆引き（OpenStreetMap）できなかったため、ローカルコードは出せません。フルコードを使ってください。"
       );
     }
     if (
@@ -320,6 +330,48 @@
     });
     foot.appendChild(copyAll);
     app.appendChild(foot);
+  }
+
+  // Reverse-geocode the coordinates to a locality name via
+  // OpenStreetMap Nominatim. Only called when the page itself gave no
+  // locality (search list / map centre). The returned place's centre
+  // must be within 40 km: a compound code repeats every ~1 degree, so
+  // a farther locality could resolve to the wrong cell.
+  async function fetchLocality(info) {
+    var controller =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller
+      ? setTimeout(function () {
+          controller.abort();
+        }, 4000)
+      : null;
+    try {
+      var url =
+        "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+        encodeURIComponent(info.lat) +
+        "&lon=" +
+        encodeURIComponent(info.lon) +
+        "&zoom=12&accept-language=ja";
+      var res = await fetch(url, {
+        signal: controller ? controller.signal : undefined,
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) return null;
+      var data = await res.json();
+      var locality = core.formatLocalityFromNominatim(data && data.address);
+      if (!locality) return null;
+      var rLat = Number(data.lat);
+      var rLon = Number(data.lon);
+      if (Number.isFinite(rLat) && Number.isFinite(rLon)) {
+        var dLatKm = (rLat - info.lat) * 111;
+        var dLonKm =
+          (rLon - info.lon) * 111 * Math.cos((info.lat * Math.PI) / 180);
+        if (Math.hypot(dLatKm, dLonKm) > 40) return null;
+      }
+      return locality;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   function isMapsUrl(urlString) {
@@ -379,7 +431,24 @@
       domReadFailed = true;
     }
 
-    render(core.buildInfo(tab.url, dom), domReadFailed);
+    var info = core.buildInfo(tab.url, dom);
+    var localityLookupFailed = false;
+    if (!info.plusLocalDisplay && info.lat !== null && info.lon !== null) {
+      try {
+        var locality = await fetchLocality(info);
+        if (locality) {
+          core.withLocality(info, locality);
+        } else {
+          localityLookupFailed = true;
+        }
+      } catch (e) {
+        localityLookupFailed = true;
+      }
+    }
+    render(info, {
+      domReadFailed: domReadFailed,
+      localityLookupFailed: localityLookupFailed,
+    });
   }
 
   main();

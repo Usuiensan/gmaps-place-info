@@ -494,6 +494,46 @@
     return info;
   }
 
+  // Locality name from an OpenStreetMap Nominatim reverse-geocode
+  // address object, in the same "市区町村、都道府県" form Google
+  // shows. Used only as a fallback when the page itself offers no
+  // locality (search-results list / map centre: the URL carries only
+  // centre coordinates, and there is no address or plus-code row).
+  // Designated-city wards (suburb) are dropped, matching
+  // parseLocalityFromAddress; Tokyo special wards arrive as `city`
+  // with no province, so 東京都 is restored from the ISO code.
+  function formatLocalityFromNominatim(address) {
+    if (!address) return null;
+    var municipality =
+      address.city ||
+      address.town ||
+      address.village ||
+      address.municipality ||
+      address.county ||
+      null;
+    var province = address.province || address.state || null;
+    if (!province && address["ISO3166-2-lvl4"] === "JP-13") {
+      province = "東京都";
+    }
+    if (municipality && province && municipality !== province) {
+      return municipality + "、" + province;
+    }
+    return municipality || province || null;
+  }
+
+  // Attach a reverse-geocoded locality to an info object that had
+  // none, so the compound (local) code becomes presentable. The
+  // default go-link name follows if it was only the full code.
+  function withLocality(info, locality) {
+    if (!info || !locality || info.plusLocalDisplay) return info;
+    info.plusLocality = locality;
+    if (info.plusLocal) {
+      info.plusLocalDisplay = info.plusLocal + " " + locality;
+      if (!info.name) info.defaultGoName = info.plusLocalDisplay;
+    }
+    return info;
+  }
+
   function buildCopyAll(info, goName) {
     var lines = [];
     var title = goName || info.name;
@@ -525,6 +565,8 @@
     cidFromFtid: cidFromFtid,
     parseDomPlusCode: parseDomPlusCode,
     parseLocalityFromAddress: parseLocalityFromAddress,
+    formatLocalityFromNominatim: formatLocalityFromNominatim,
+    withLocality: withLocality,
     formatCoord: formatCoord,
   };
   global.GmapsPlaceInfoCore = api;

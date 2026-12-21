@@ -284,3 +284,46 @@ test("popup page-read function is read-only (no DOM mutation calls)", () => {
     assert.ok(!injected.includes(mutator), `readPageDom must not use ${mutator}`);
   }
 });
+
+// Nominatim address objects captured live 2026-12-21 (zoom=12, ja).
+test("locality from Nominatim reverse geocode (map-centre fallback)", () => {
+  // Yokohama centre: designated-city ward is dropped, as with addresses.
+  assert.equal(
+    core.formatLocalityFromNominatim({
+      suburb: "中区", city: "横浜市", province: "神奈川県", country_code: "jp",
+    }),
+    "横浜市、神奈川県"
+  );
+  // Tokyo special ward: city=区, no province; 東京都 from the ISO code.
+  assert.equal(
+    core.formatLocalityFromNominatim({
+      city: "千代田区", "ISO3166-2-lvl4": "JP-13", country_code: "jp",
+    }),
+    "千代田区、東京都"
+  );
+  assert.equal(
+    core.formatLocalityFromNominatim({
+      village: "嬬恋村", county: "吾妻郡", province: "群馬県", country_code: "jp",
+    }),
+    "嬬恋村、群馬県"
+  );
+  assert.equal(
+    core.formatLocalityFromNominatim({ city: "デンバー", state: "コロラド州", country_code: "us" }),
+    "デンバー、コロラド州"
+  );
+  assert.equal(core.formatLocalityFromNominatim(null), null);
+  assert.equal(core.formatLocalityFromNominatim({ country: "日本" }), null);
+});
+
+test("withLocality makes the compound code presentable", () => {
+  // Search-results list: centre only, no locality from the page.
+  const info = core.buildInfo(
+    "https://www.google.com/maps/search/%E3%83%91%E3%83%BC%E3%82%AD%E3%83%B3%E3%82%B0%E3%82%A8%E3%83%AA%E3%82%A2/@35.455,139.645,13z/data=!3m1!4b1?entry=ttu",
+    { name: "パーキングエリア" }
+  );
+  assert.equal(info.plusLocalDisplay, null);
+  core.withLocality(info, "横浜市、神奈川県");
+  assert.equal(info.plusLocalDisplay, info.plusLocal + " 横浜市、神奈川県");
+  assert.equal(info.defaultGoName, info.plusLocalDisplay);
+  assert.match(core.buildCopyAll(info), /ローカルコード: .+ 横浜市、神奈川県/);
+});
